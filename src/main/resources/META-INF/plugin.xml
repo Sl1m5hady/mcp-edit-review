@@ -1,0 +1,13 @@
+<idea-plugin>
+  <id>dev.mcpeditreview</id>
+  <name>MCP Edit Review</name>
+  <version>0.1.0</version>
+  <vendor>MCP Edit Review</vendor>
+  <idea-version since-build="263" until-build="263.*"/>
+  <description>Review a proposed edit in a native diff before saving it. Adds propose_edit to the IDE MCP server.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.mcpServer</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <mcpServer.mcpToolset implementation="dev.mcpeditreview.EditToolset"/>
+  </extensions>
+</idea-plugin>
