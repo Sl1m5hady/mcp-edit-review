@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugins>
+  <plugin id="dev.mcpeditreview"
+          url="https://raw.githubusercontent.com/Sl1m5hady/mcp-edit-review/61d3bea9d7a6f03547e19793a540c8407e61bf54/mcp-edit-review-0.2.0.zip"
+          version="0.2.0">
+    <name>MCP Edit Review</name>
+    <idea-version since-build="263" until-build="263.*"/>
+  </plugin>
+</plugins>
