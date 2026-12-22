@@ -34,11 +34,18 @@ class Smoke : ModernApplicationStarter() {
                 if (UIManager.get("Diff.HeaderToolbarPanelUI") == null) {
                     UIManager.put("Diff.HeaderToolbarPanelUI", "com.intellij.diff.impl.ui.DiffToolbarPlainPanelUI")
                 }
-                val answers = mutableListOf<String?>()
-                ReviewDialog(project, edit, type) { answers.add(it) }.doCancelAction()
-                ReviewDialog(project, edit, type) { answers.add(it) }.performOKAction()
-                check(answers == listOf(null, edit.proposed)) { "Unexpected review decisions: $answers" }
-                println("PASS: headless review dialog Reject and Accept")
+                val rejected = ReviewTab(project, edit, type)
+                rejected.reject.doClick()
+                check(rejected.awaitDecision() == null)
+                rejected.close()
+                val accepted = ReviewTab(project, edit, type)
+                accepted.accept.doClick()
+                check(accepted.awaitDecision() == edit.proposed)
+                accepted.close()
+                val closed = ReviewTab(project, edit, type)
+                closed.close()
+                check(closed.awaitDecision() == null)
+                println("PASS: headless review decisions Accept, Reject and close")
             }
             check(run(edit, null) == "rejected" && file.readText() == "alpha\r\n")
             check(run(edit, edit.proposed) == "applied" && file.readText() == "beta\r\n")

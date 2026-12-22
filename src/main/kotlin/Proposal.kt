@@ -1,5 +1,6 @@
 package dev.mcpeditreview
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -7,10 +8,16 @@ import java.nio.file.Path
 internal const val LIMIT = 1024 * 1024
 
 internal fun checkedText(text: String): String {
-    require('\u0000' !in text && text.length <= LIMIT && text.toByteArray().size <= LIMIT) {
+    require('\u0000' !in text && text.length <= LIMIT && text.encodeToByteArray(throwOnInvalidSequence = true).size <= LIMIT) {
         "Expected a text file up to 1 MiB"
     }
     return text.replace("\r\n", "\n").replace('\r', '\n')
+}
+
+internal fun checkOutputSize(text: String, lineSeparator: String, bomSize: Int = 0) {
+    require(text.replace("\n", lineSeparator).encodeToByteArray(throwOnInvalidSequence = true).size + bomSize <= LIMIT) {
+        "Saved file would exceed 1 MiB"
+    }
 }
 
 internal fun resolveTarget(root: Path, relative: String): Path {
@@ -31,6 +38,12 @@ internal fun resolveTarget(root: Path, relative: String): Path {
 internal fun readDisk(path: Path): ByteArray? {
     if (Files.notExists(path, NOFOLLOW_LINKS)) return null
     require(Files.isRegularFile(path, NOFOLLOW_LINKS)) { "Not a regular file" }
+    // A hard link can alias a file outside the project even though it is not a symlink.
+    if ("unix" in path.fileSystem.supportedFileAttributeViews()) {
+        require((Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
+            "Hard links are not supported"
+        }
+    }
     return Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readNBytes(LIMIT + 1) }
         .also { require(it.size <= LIMIT) { "File exceeds 1 MiB" } }
 }
@@ -65,8 +78,13 @@ internal class Proposal(
         require(create || proposed != original) { "No changes" }
     }
 
-    fun current(): Boolean =
+    fun current(): Boolean = try {
         resolveTarget(root, relative) == path && bytes.contentEquals(readDisk(path))
+    } catch (_: IllegalArgumentException) {
+        false
+    } catch (_: IOException) {
+        false
+    }
 
     inline fun decide(approved: String?, apply: (String) -> Boolean): String {
         if (approved == null) return "rejected"

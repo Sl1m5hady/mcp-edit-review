@@ -13,11 +13,14 @@ import com.intellij.openapi.application.readAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.impl.FileDocumentManagerImpl
+import com.intellij.openapi.fileEditor.impl.LoadTextUtil
 import com.intellij.openapi.fileTypes.FileType
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.transformer.TextPresentationTransformers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -116,6 +119,14 @@ internal class Target(
                     !document.isWritable || manager.isDocumentUnsaved(document) ||
                     document.modificationStamp != stamp || document.text != change.original ||
                     file.charset != Charsets.UTF_8) return@Runnable
+                val separator = FileDocumentManagerImpl.getLineSeparator(document, file)
+                val bomSize = file.bom?.size ?: 0
+                checkOutputSize(text, separator, bomSize)
+                // Use the same content transformation and charset selection as the IDE save.
+                val persistent = TextPresentationTransformers.toPersistent(text.replace("\n", separator), file).toString()
+                val encoded = LoadTextUtil.charsetForWriting(project, file, persistent, Charsets.UTF_8)
+                require(encoded.first == Charsets.UTF_8) { "The edit would change the file encoding" }
+                require(encoded.second.size + bomSize <= LIMIT) { "Saved file would exceed 1 MiB" }
                 document.setText(text)
             }
             written = true
