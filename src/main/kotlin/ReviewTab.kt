@@ -1,0 +1,90 @@
+package dev.mcpeditreview
+
+import com.intellij.diff.DiffContentFactory
+import com.intellij.diff.editor.DiffEditorTabFilesManager
+import com.intellij.diff.editor.SimpleDiffVirtualFile
+import com.intellij.diff.requests.SimpleDiffRequest
+import com.intellij.diff.util.DiffUserDataKeys
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileTypes.FileType
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Disposer
+import com.intellij.ui.components.JBLabel
+import com.intellij.util.ui.JBUI
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import java.awt.BorderLayout
+import java.awt.FlowLayout
+import javax.swing.JButton
+import javax.swing.JPanel
+
+// The diff uses detached documents; changing either side never writes a project file.
+internal class ReviewTab(
+    private val project: Project,
+    change: Proposal,
+    type: FileType
+) {
+    private val decision = CompletableDeferred<String?>()
+    private var openingAttempted = false
+    private val factory = DiffContentFactory.getInstance()
+    private val right = factory.createEditable(project, change.proposed, type)
+    private val request = SimpleDiffRequest(
+        "MCP Review: ${change.relative}",
+        factory.create(project, change.original, type), right,
+        if (change.create) "New file" else "Original", "Proposed · editable"
+    ).apply {
+        putUserData(DiffUserDataKeys.FORCE_READ_ONLY_CONTENTS, booleanArrayOf(true, false))
+    }
+    internal val file = SimpleDiffVirtualFile(request)
+    internal val accept = JButton(if (change.create) "Create file" else "Accept")
+    internal val reject = JButton("Reject")
+
+    init {
+        accept.addActionListener { decision.complete(right.document.text) }
+        reject.addActionListener { decision.complete(null) }
+    }
+
+    fun open() {
+        // Third parameter explicitly requests an editor tab, not a separate window.
+        openingAttempted = true
+        val editors = DiffEditorTabFilesManager.getInstance(project).showDiffFile(file, true, true)
+        val editor = editors.singleOrNull() ?: error("Could not open a single MCP review tab")
+        val manager = FileEditorManager.getInstance(project)
+        val buttons = JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(8), JBUI.scale(4))).apply {
+            add(reject)
+            add(accept)
+        }
+        val header = JPanel(BorderLayout()).apply {
+            border = JBUI.Borders.empty(4, 8)
+            add(JBLabel("Review proposed edit; closing this tab rejects it."), BorderLayout.CENTER)
+            add(buttons, BorderLayout.EAST)
+        }
+        // Disposal (including closing the tab or project) constitutes rejection.
+        Disposer.register(editor) { decision.complete(null) }
+        manager.addTopComponent(editor, header)
+    }
+
+    suspend fun awaitDecision(): String? = decision.await()
+
+    fun close() {
+        decision.complete(null)
+        if (openingAttempted && !project.isDisposed) {
+            val manager = FileEditorManager.getInstance(project)
+            if (manager.isFileOpen(file)) manager.closeFile(file)
+        }
+    }
+}
+
+internal suspend fun review(project: Project, change: Proposal, type: FileType): String? {
+    val tab = ReviewTab(project, change, type)
+    try {
+        tab.open()
+        return tab.awaitDecision()
+    } finally {
+        // Keep the gate held until the cancelled/completed tab is closed on the EDT.
+        withContext(NonCancellable + Dispatchers.EDT) { tab.close() }
+    }
+}

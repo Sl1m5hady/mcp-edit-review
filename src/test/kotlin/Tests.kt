@@ -48,6 +48,26 @@ private fun proposals(root: Path) {
     expectBlocked { resolveTarget(root, "linked") }
     Files.createSymbolicLink(root.resolve("dir"), root)
     expectBlocked { resolveTarget(root, "dir/new.txt") }
+    // A target replaced with an unusable path must return conflict, not throw or apply.
+    val dir = Files.createDirectory(root.resolve("vanishing"))
+    val nested = dir.resolve("sample.txt").apply { writeText("alpha") }
+    val stale = Proposal(root, "vanishing/sample.txt", "alpha", "beta", false)
+    Files.delete(nested)
+    Files.delete(dir)
+    check(stale.decide(stale.proposed) { error("Wrote after parent deletion") } == "conflict")
+    val regular = root.resolve("hardlink-source").apply { writeText("alpha") }
+    val link = root.resolve("hardlink")
+    if ("unix" in root.fileSystem.supportedFileAttributeViews()) {
+        val beforeLink = Proposal(root, "hardlink-source", "alpha", "beta", false)
+        Files.createLink(link, regular)
+        expectBlocked { Proposal(root, "hardlink", "alpha", "beta", false) }
+        check(beforeLink.decide(beforeLink.proposed) { error("Wrote newly linked file") } == "conflict")
+    }
+    checkOutputSize("x\n".repeat(349525), "\r\n")
+    expectBlocked { checkOutputSize("x\n".repeat(349526), "\r\n") }
+    checkOutputSize("x".repeat(LIMIT - 3), "\n", 3)
+    expectBlocked { checkOutputSize("x".repeat(LIMIT - 2), "\n", 3) }
+    println("PASS: hardlink, deleted parent, CRLF and BOM regression checks")
     println("PASS: proposals, decisions, conflicts, path and size checks")
 }
 
