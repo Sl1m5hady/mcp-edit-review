@@ -21,6 +21,7 @@ import java.awt.BorderLayout
 import java.awt.FlowLayout
 import javax.swing.JButton
 import javax.swing.JPanel
+import javax.swing.SwingConstants
 
 // The diff uses detached documents; changing either side never writes a project file.
 internal class ReviewTab(
@@ -76,14 +77,14 @@ internal fun reviewFooter(accept: JButton, reject: JButton): JPanel {
     accept.isDefaultCapable = false
     reject.isDefaultCapable = false
     reject.putClientProperty(DarculaButtonUI.DEFAULT_STYLE_KEY, true)
-    val buttons = JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(8), JBUI.scale(4))).apply {
+    val buttons = JPanel(FlowLayout(FlowLayout.CENTER, JBUI.scale(8), JBUI.scale(4))).apply {
         add(accept)
         add(reject)
     }
     return JPanel(BorderLayout()).apply {
         border = JBUI.Borders.empty(4, 8)
-        add(JBLabel("Review proposed edit; closing this tab rejects it."), BorderLayout.CENTER)
-        add(buttons, BorderLayout.EAST)
+        add(JBLabel("Review proposed edit; closing this tab rejects it.", SwingConstants.CENTER), BorderLayout.NORTH)
+        add(buttons, BorderLayout.CENTER)
     }
 }
 

@@ -1,7 +1,7 @@
 <idea-plugin url="https://github.com/Sl1m5hady/mcp-edit-review">
   <id>dev.mcpeditreview</id>
   <name>MCP Edit Review</name>
-  <version>0.2.3</version>
+  <version>0.2.4</version>
   <vendor url="https://github.com/Sl1m5hady/mcp-edit-review">MCP Edit Review</vendor>
   <idea-version since-build="263" until-build="263.*"/>
   <description><![CDATA[
@@ -23,6 +23,8 @@
     <p><a href="https://github.com/Sl1m5hady/mcp-edit-review">Source, setup examples and documentation</a> &middot; MIT license.</p>
   ]]></description>
   <change-notes><![CDATA[
+    <b>0.2.4</b>
+    <ul><li>Centered Accept and Reject at the bottom of the diff tab.</li></ul>
     <b>0.2.3</b>
     <ul><li>Moved review controls to the bottom of the diff tab.</li><li>Made Reject the primary accent-colored button; Accept remains secondary.</li></ul>
     <b>0.2.2</b>
