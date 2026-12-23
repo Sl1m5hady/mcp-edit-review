@@ -1,10 +1,35 @@
-<idea-plugin>
+<idea-plugin url="https://github.com/Sl1m5hady/mcp-edit-review">
   <id>dev.mcpeditreview</id>
   <name>MCP Edit Review</name>
-  <version>0.2.1</version>
-  <vendor>MCP Edit Review</vendor>
+  <version>0.2.2</version>
+  <vendor url="https://github.com/Sl1m5hady/mcp-edit-review">MCP Edit Review</vendor>
   <idea-version since-build="263" until-build="263.*"/>
-  <description>Review a proposed edit in a native diff before saving it. Adds propose_edit to the IDE MCP server.</description>
+  <description><![CDATA[
+    <p>Review AI-generated code changes before they are saved. MCP Edit Review adds a <code>propose_edit</code> tool to the built-in JetBrains MCP server, bringing approvals into the editor instead of a separate dialog.</p>
+    <p><b>Features</b></p>
+    <ul>
+      <li>Compare proposed replacements and new files in a native side-by-side diff tab.</li>
+      <li>Edit the proposed text, accept the result, or reject it. Closing the review tab rejects the proposal.</li>
+      <li>Detect conflicting changes and restrict proposed paths to the project.</li>
+      <li>Use with MCP-capable coding agents, such as Codex, that call the review tool.</li>
+    </ul>
+    <p><b>Getting started</b></p>
+    <ol>
+      <li>Enable the built-in server in Settings &rarr; Tools &rarr; MCP Server.</li>
+      <li>Connect your MCP client to the IDE and allow <code>propose_edit</code>.</li>
+      <li>Instruct the agent to use the review tool for edits and wait for your decision.</li>
+    </ol>
+    <p><b>Compatibility and limits:</b> PyCharm 2026.3 (build 263), local UTF-8 files up to 1 MiB, one proposal at a time. The plugin reviews edits made through its MCP tool; it does not intercept direct writes by agents or shell commands.</p>
+    <p><a href="https://github.com/Sl1m5hady/mcp-edit-review">Source, setup examples and documentation</a> &middot; MIT license.</p>
+  ]]></description>
+  <change-notes><![CDATA[
+    <b>0.2.2</b>
+    <ul><li>Expanded plugin information, setup guidance, compatibility and limitations.</li><li>Added version history and a link to the project.</li></ul>
+    <b>0.2.1</b>
+    <ul><li>Added the Diff logo for light and dark themes.</li></ul>
+    <b>0.2.0</b>
+    <ul><li>Moved review to a native editor diff tab.</li><li>Improved conflict, cancellation, encoding and file path checks.</li></ul>
+  ]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.mcpServer</depends>
   <extensions defaultExtensionNs="com.intellij">
