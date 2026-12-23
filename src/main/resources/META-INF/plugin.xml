@@ -1,7 +1,7 @@
 <idea-plugin>
   <id>dev.mcpeditreview</id>
   <name>MCP Edit Review</name>
-  <version>0.2.0</version>
+  <version>0.2.1</version>
   <vendor>MCP Edit Review</vendor>
   <idea-version since-build="263" until-build="263.*"/>
   <description>Review a proposed edit in a native diff before saving it. Adds propose_edit to the IDE MCP server.</description>
