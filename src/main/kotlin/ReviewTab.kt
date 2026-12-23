@@ -5,6 +5,7 @@ import com.intellij.diff.editor.DiffEditorTabFilesManager
 import com.intellij.diff.editor.SimpleDiffVirtualFile
 import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.diff.util.DiffUserDataKeys
+import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileTypes.FileType
@@ -53,18 +54,10 @@ internal class ReviewTab(
         val editors = DiffEditorTabFilesManager.getInstance(project).showDiffFile(file, true, true)
         val editor = editors.singleOrNull() ?: error("Could not open a single MCP review tab")
         val manager = FileEditorManager.getInstance(project)
-        val buttons = JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(8), JBUI.scale(4))).apply {
-            add(reject)
-            add(accept)
-        }
-        val header = JPanel(BorderLayout()).apply {
-            border = JBUI.Borders.empty(4, 8)
-            add(JBLabel("Review proposed edit; closing this tab rejects it."), BorderLayout.CENTER)
-            add(buttons, BorderLayout.EAST)
-        }
+        val footer = reviewFooter(accept, reject)
         // Disposal (including closing the tab or project) constitutes rejection.
         Disposer.register(editor) { decision.complete(null) }
-        manager.addTopComponent(editor, header)
+        manager.addBottomComponent(editor, footer)
     }
 
     suspend fun awaitDecision(): String? = decision.await()
@@ -75,6 +68,22 @@ internal class ReviewTab(
             val manager = FileEditorManager.getInstance(project)
             if (manager.isFileOpen(file)) manager.closeFile(file)
         }
+    }
+}
+
+// Style Reject as a primary button without binding Enter for the entire IDE window.
+internal fun reviewFooter(accept: JButton, reject: JButton): JPanel {
+    accept.isDefaultCapable = false
+    reject.isDefaultCapable = false
+    reject.putClientProperty(DarculaButtonUI.DEFAULT_STYLE_KEY, true)
+    val buttons = JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(8), JBUI.scale(4))).apply {
+        add(accept)
+        add(reject)
+    }
+    return JPanel(BorderLayout()).apply {
+        border = JBUI.Borders.empty(4, 8)
+        add(JBLabel("Review proposed edit; closing this tab rejects it."), BorderLayout.CENTER)
+        add(buttons, BorderLayout.EAST)
     }
 }
 
