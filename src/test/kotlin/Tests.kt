@@ -1,6 +1,11 @@
 package dev.mcpeditreview
 
 import com.intellij.mcpserver.impl.util.asTools
+import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI
+import java.awt.BorderLayout
+import javax.swing.JButton
+import javax.swing.JPanel
+import javax.swing.SwingUtilities
 import com.intellij.mock.MockApplication
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.extensions.ExtensionPoint
@@ -82,6 +87,17 @@ fun main() {
     val app = MockApplication.setUp(parent)
     app.extensionArea.registerExtensionPoint("com.intellij.mcpServer.mcpProjectPathCustomizer",
         "com.intellij.mcpserver.McpProjectPathCustomizer", ExtensionPoint.Kind.INTERFACE, false)
+    SwingUtilities.invokeAndWait {
+        val accept = JButton("Accept")
+        val reject = JButton("Reject")
+        val footer = reviewFooter(accept, reject)
+        val buttons = (footer.layout as BorderLayout).getLayoutComponent(BorderLayout.EAST) as JPanel
+        check(buttons.components.toList() == listOf(accept, reject))
+        check(DarculaButtonUI.isDefaultButton(reject))
+        check(!DarculaButtonUI.isDefaultButton(accept))
+        check(!accept.isDefaultCapable && !reject.isDefaultCapable)
+        println("PASS: footer order and primary Reject styling without global default button")
+    }
     val tool = EditToolset().asTools().single().descriptor
     check(tool.name == "propose_edit")
     check(tool.inputSchema.requiredProperties == setOf("path", "old_text", "new_text"))

@@ -29,7 +29,7 @@ compile() {
 compile src/main/kotlin -d "$tmp/main"
 classpath="$classpath$tmp/main"
 compile src/test/kotlin -Xfriend-paths="$tmp/main" -d "$tmp/tests"
-"$java" -Djava.awt.headless=true -cp "$tmp/tests:$classpath" dev.mcpeditreview.TestsKt
+"$java" --add-opens=java.desktop/javax.swing=ALL-UNNAMED -Djava.awt.headless=true -cp "$tmp/tests:$classpath" dev.mcpeditreview.TestsKt
 mkdir -p "$tmp/mcp-edit-review/lib"
 jar --create --file "$tmp/mcp-edit-review/lib/mcp-edit-review.jar" -C "$tmp/main" . -C src/main/resources .
 cp LICENSE "$tmp/mcp-edit-review/LICENSE"
