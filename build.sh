@@ -32,6 +32,7 @@ compile src/test/kotlin -Xfriend-paths="$tmp/main" -d "$tmp/tests"
 "$java" -Djava.awt.headless=true -cp "$tmp/tests:$classpath" dev.mcpeditreview.TestsKt
 mkdir -p "$tmp/mcp-edit-review/lib"
 jar --create --file "$tmp/mcp-edit-review/lib/mcp-edit-review.jar" -C "$tmp/main" . -C src/main/resources .
+cp LICENSE "$tmp/mcp-edit-review/LICENSE"
 (cd "$tmp" && zip -qr mcp-edit-review.zip mcp-edit-review)
 mv "$tmp/mcp-edit-review.zip" build/dist/
 echo "Built build/dist/mcp-edit-review.zip"
