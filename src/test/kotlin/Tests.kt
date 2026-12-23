@@ -3,6 +3,7 @@ package dev.mcpeditreview
 import com.intellij.mcpserver.impl.util.asTools
 import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI
 import java.awt.BorderLayout
+import java.awt.FlowLayout
 import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
@@ -91,12 +92,18 @@ fun main() {
         val accept = JButton("Accept")
         val reject = JButton("Reject")
         val footer = reviewFooter(accept, reject)
-        val buttons = (footer.layout as BorderLayout).getLayoutComponent(BorderLayout.EAST) as JPanel
+        val buttons = (footer.layout as BorderLayout).getLayoutComponent(BorderLayout.CENTER) as JPanel
         check(buttons.components.toList() == listOf(accept, reject))
+        check((buttons.layout as FlowLayout).alignment == FlowLayout.CENTER)
+        footer.setSize(900, footer.preferredSize.height)
+        footer.doLayout()
+        buttons.doLayout()
+        val center = buttons.x + (accept.x + reject.x + reject.width) / 2
+        check(kotlin.math.abs(center - footer.width / 2) <= 1)
         check(DarculaButtonUI.isDefaultButton(reject))
         check(!DarculaButtonUI.isDefaultButton(accept))
         check(!accept.isDefaultCapable && !reject.isDefaultCapable)
-        println("PASS: footer order and primary Reject styling without global default button")
+        println("PASS: footer centered layout and order and primary Reject styling without global default button")
     }
     val tool = EditToolset().asTools().single().descriptor
     check(tool.name == "propose_edit")
